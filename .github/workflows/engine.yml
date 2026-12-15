@@ -1,0 +1,33 @@
+name: Deploy Tempo with Stockfish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p site/engine
+          cp index.html site/
+          for name in stockfish-19-lite-single stockfish-19-single; do
+            for ext in js wasm; do
+              curl --fail --location --retry 3 "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/$name.$ext" -o "site/engine/$name.$ext"
+            done
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
